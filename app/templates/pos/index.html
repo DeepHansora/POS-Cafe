@@ -1,0 +1,204 @@
+{% extends "pos/layout.html" %}
+
+{% block title %}{{ app_name }} - Cashier POS{% endblock %}
+
+{% block pos_content %}
+<div class="row g-4">
+    <!-- Left Column: Product Catalogue -->
+    <div class="col-lg-7 col-xl-8">
+        <div class="raw-card p-3 mb-3">
+            <form method="get" action="/pos" class="row g-2 align-items-end">
+                {% if draft %}
+                    <input type="hidden" name="order_id" value="{{ draft.id }}">
+                {% endif %}
+                <div class="col-md-5">
+                    <label for="q" class="form-label small mb-1">Search Menu</label>
+                    <input type="text" id="q" name="q" value="{{ q }}" placeholder="Search product name..." class="form-control form-control-sm">
+                </div>
+                <div class="col-md-5">
+                    <label for="category_id" class="form-label small mb-1">Category</label>
+                    <select id="category_id" name="category_id" class="form-select form-select-sm">
+                        <option value="">All Categories</option>
+                        {% for cat in categories %}
+                            <option value="{{ cat.id }}" {% if selected_category_id == cat.id %}selected{% endif %}>
+                                {{ cat.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-dark btn-sm w-100">Filter</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="row g-3">
+            {% for product in products %}
+                <div class="col-sm-6 col-xl-4">
+                    <div class="raw-card p-3 h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                <span class="badge raw-badge-orange">{{ product.category.name }}</span>
+                                <span class="fw-bold">&#8377;{{ "%.2f"|format(product.price) }}</span>
+                            </div>
+                            <h2 class="h6 mt-2 mb-1">{{ product.name }}</h2>
+                            {% if product.description %}
+                                <p class="small text-muted mb-3">{{ product.description }}</p>
+                            {% endif %}
+                        </div>
+
+                        <form method="post" action="/pos/cart/add" class="d-flex gap-2 mt-2">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <input type="hidden" name="product_id" value="{{ product.id }}">
+                            {% if draft %}
+                                <input type="hidden" name="order_id" value="{{ draft.id }}">
+                            {% endif %}
+                            <input
+                                type="number"
+                                name="quantity"
+                                value="1"
+                                min="1"
+                                max="99"
+                                class="form-control form-control-sm"
+                                style="width: 70px;"
+                                aria-label="Quantity"
+                            >
+                            <button type="submit" class="btn raw-btn-accent btn-sm flex-grow-1">Add</button>
+                        </form>
+                    </div>
+                </div>
+            {% else %}
+                <div class="col-12">
+                    <div class="raw-card p-4 text-center text-muted">
+                        No active products match your search or category filter.
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Right Column: Draft Cart -->
+    <div class="col-lg-5 col-xl-4">
+        <div class="raw-card p-3">
+            <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+                <div>
+                    <h2 class="h5 mb-0">
+                        {% if draft %}{{ draft.order_number }}{% else %}Current Cart{% endif %}
+                    </h2>
+                    <span class="small text-muted">{{ item_count }} item(s)</span>
+                </div>
+                <form method="post" action="/pos/drafts/new" class="m-0">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="submission_token" value="{{ submission_token }}">
+                    <button type="submit" class="btn btn-outline-dark btn-sm">New Draft</button>
+                </form>
+            </div>
+
+            {% if draft %}
+                <form method="post" action="/pos/orders/{{ draft.id }}/details" class="border-bottom pb-3 mb-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div class="row g-2 mb-2">
+                        <div class="col-5">
+                            <label for="order_type" class="form-label small mb-1">Order Type</label>
+                            <select id="order_type" name="order_type" class="form-select form-select-sm">
+                                <option value="DINE_IN" {% if draft.order_type == 'DINE_IN' %}selected{% endif %}>Dine-In</option>
+                                <option value="TAKEAWAY" {% if draft.order_type == 'TAKEAWAY' %}selected{% endif %}>Takeaway</option>
+                            </select>
+                        </div>
+                        <div class="col-7">
+                            <label for="customer_name" class="form-label small mb-1">Customer (Optional)</label>
+                            <input type="text" id="customer_name" name="customer_name" value="{{ draft.customer_name or '' }}" placeholder="Walk-in name" class="form-control form-control-sm">
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label for="special_instructions" class="form-label small mb-1">Special Instructions</label>
+                        <input type="text" id="special_instructions" name="special_instructions" value="{{ draft.special_instructions or '' }}" placeholder="Order notes..." class="form-control form-control-sm">
+                    </div>
+                    <button type="submit" class="btn btn-outline-dark btn-sm w-100">Save Draft Details</button>
+                </form>
+
+                {% if draft.items %}
+                    <div class="mb-3">
+                        {% for item in draft.items %}
+                            <div class="border-bottom py-2">
+                                <div class="d-flex justify-content-between align-items-start mb-1">
+                                    <div>
+                                        <div class="fw-medium">{{ item.product_name_snapshot }}</div>
+                                        <div class="small text-muted">&#8377;{{ "%.2f"|format(item.unit_price_snapshot) }} each</div>
+                                    </div>
+                                    <div class="fw-bold">&#8377;{{ "%.2f"|format(item.line_subtotal) }}</div>
+                                </div>
+                                <div class="d-flex align-items-center gap-1 mt-1">
+                                    <form method="post" action="/pos/cart/update" class="m-0">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <input type="hidden" name="order_id" value="{{ draft.id }}">
+                                        <input type="hidden" name="item_id" value="{{ item.id }}">
+                                        <input type="hidden" name="action" value="dec">
+                                        <button type="submit" class="btn btn-outline-dark btn-sm px-2">-</button>
+                                    </form>
+                                    <form method="post" action="/pos/cart/update" class="d-flex gap-1 m-0">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <input type="hidden" name="order_id" value="{{ draft.id }}">
+                                        <input type="hidden" name="item_id" value="{{ item.id }}">
+                                        <input type="hidden" name="action" value="set">
+                                        <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="99" class="form-control form-control-sm text-center" style="width: 58px;">
+                                        <button type="submit" class="btn btn-outline-secondary btn-sm">Set</button>
+                                    </form>
+                                    <form method="post" action="/pos/cart/update" class="m-0">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <input type="hidden" name="order_id" value="{{ draft.id }}">
+                                        <input type="hidden" name="item_id" value="{{ item.id }}">
+                                        <input type="hidden" name="action" value="inc">
+                                        <button type="submit" class="btn btn-outline-dark btn-sm px-2">+</button>
+                                    </form>
+                                    <form method="post" action="/pos/cart/remove" class="ms-auto m-0">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <input type="hidden" name="order_id" value="{{ draft.id }}">
+                                        <input type="hidden" name="item_id" value="{{ item.id }}">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Remove</button>
+                                    </form>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="small mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Subtotal</span>
+                            <span>&#8377;{{ "%.2f"|format(draft.subtotal) }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Est. GST ({{ "%.2f"|format(draft.gst_percent) }}%)</span>
+                            <span>&#8377;{{ "%.2f"|format(draft.gst_amount) }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between fw-bold fs-6 border-top pt-2">
+                            <span>Estimated Total</span>
+                            <span>&#8377;{{ "%.2f"|format(draft.final_total) }}</span>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <form method="post" action="/pos/orders/{{ draft.id }}/submit" class="m-0">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <button type="submit" class="btn raw-btn-accent w-100">Submit to Kitchen</button>
+                        </form>
+                        <form method="post" action="/pos/cart/clear" class="m-0">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <input type="hidden" name="order_id" value="{{ draft.id }}">
+                            <button type="submit" class="btn btn-outline-secondary btn-sm w-100">Clear Cart</button>
+                        </form>
+                    </div>
+                {% else %}
+                    <p class="text-muted text-center py-4 mb-0">
+                        Draft is empty. Add products from the catalogue.
+                    </p>
+                {% endif %}
+            {% else %}
+                <p class="text-muted text-center py-4 mb-0">
+                    No active draft. Add any product or click <strong>New Draft</strong> to start an order.
+                </p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

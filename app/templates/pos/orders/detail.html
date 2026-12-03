@@ -1,0 +1,105 @@
+{% extends "pos/layout.html" %}
+
+{% block title %}{{ app_name }} - {{ order.order_number }}{% endblock %}
+
+{% block pos_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">Order {{ order.order_number }}</h1>
+        <p class="text-muted mb-0">
+            {{ order.order_type }} &middot; Status: <strong>{{ order.status }}</strong>
+            &middot; Cashier: {{ actors[order.created_by].full_name if order.created_by in actors else order.created_by }}
+            {% if order.customer_name %} &middot; Customer: {{ order.customer_name }}{% endif %}
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if order.status == 'DRAFT' and order.created_by == current_user.id and "orders.create" in user_permissions %}
+            <a href="/pos?order_id={{ order.id }}" class="btn raw-btn-accent btn-sm">Edit Draft</a>
+        {% endif %}
+        <a href="/pos/orders" class="btn btn-outline-dark btn-sm">Back to History</a>
+    </div>
+</div>
+
+{% if order.special_instructions %}
+    <div class="raw-card p-3 mb-4">
+        <strong>Special Instructions:</strong> {{ order.special_instructions }}
+    </div>
+{% endif %}
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="raw-card h-100">
+            <div class="raw-card-header">Order Items (Historical Price Snapshots)</div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th class="text-end">Unit Price</th>
+                            <th class="text-end">Qty</th>
+                            <th class="text-end">Subtotal</th>
+                            <th class="text-end">Line Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in order.items %}
+                            <tr>
+                                <td>
+                                    <div class="fw-medium">{{ item.product_name_snapshot }}</div>
+                                    {% if item.special_instructions %}
+                                        <div class="small text-muted">{{ item.special_instructions }}</div>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">&#8377;{{ "%.2f"|format(item.unit_price_snapshot) }}</td>
+                                <td class="text-end">{{ item.quantity }}</td>
+                                <td class="text-end">&#8377;{{ "%.2f"|format(item.line_subtotal) }}</td>
+                                <td class="text-end">&#8377;{{ "%.2f"|format(item.line_total) }}</td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-3">No items in this order.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="raw-card p-3 h-100">
+            <h2 class="h6 border-bottom pb-2 mb-3">Pricing Summary</h2>
+            <div class="d-flex justify-content-between mb-1"><span>Subtotal</span><span>&#8377;{{ "%.2f"|format(order.subtotal) }}</span></div>
+            <div class="d-flex justify-content-between mb-1"><span>Discount ({{ "%.2f"|format(order.discount_percent) }}%)</span><span>-&#8377;{{ "%.2f"|format(order.discount_amount) }}</span></div>
+            <div class="d-flex justify-content-between mb-1"><span>Taxable Amount</span><span>&#8377;{{ "%.2f"|format(order.taxable_amount) }}</span></div>
+            <div class="d-flex justify-content-between mb-2"><span>GST ({{ "%.2f"|format(order.gst_percent) }}%)</span><span>&#8377;{{ "%.2f"|format(order.gst_amount) }}</span></div>
+            <div class="d-flex justify-content-between border-top pt-2 fw-bold"><span>Final Total</span><span>&#8377;{{ "%.2f"|format(order.final_total) }}</span></div>
+        </div>
+    </div>
+</div>
+
+<div class="raw-card">
+    <div class="raw-card-header">Order Activity Log</div>
+    <div class="p-3">
+        {% for log in order.activity_logs %}
+            <div class="border-bottom pb-2 mb-2">
+                <div class="d-flex justify-content-between small fw-medium">
+                    <span>{{ log.action }}</span>
+                    <span class="text-muted">{{ log.created_at.strftime("%Y-%m-%d %H:%M") }}</span>
+                </div>
+                <div class="small text-muted">
+                    Actor: {{ actors[log.actor_id].full_name if log.actor_id and log.actor_id in actors else "System" }}
+                    {% if log.from_status or log.to_status %}
+                        &middot; {{ log.from_status or "-" }} &rarr; {{ log.to_status or "-" }}
+                    {% endif %}
+                </div>
+                {% if log.notes %}
+                    <div class="small">{{ log.notes }}</div>
+                {% endif %}
+            </div>
+        {% else %}
+            <p class="text-muted mb-0">No activity recorded.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

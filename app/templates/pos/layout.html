@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-4 border-bottom">
+    <div class="d-flex flex-wrap gap-2">
+        {% if "pos.use" in user_permissions %}
+            <a href="/pos" class="btn btn-sm {% if active_nav == 'pos' %}raw-btn-accent{% else %}btn-outline-dark{% endif %}">
+                POS Terminal
+            </a>
+        {% endif %}
+        {% if "orders.create" in user_permissions %}
+            <a href="/pos/drafts" class="btn btn-sm {% if active_nav == 'drafts' %}raw-btn-accent{% else %}btn-outline-dark{% endif %}">
+                Open Drafts
+            </a>
+        {% endif %}
+        {% if "orders.view_all" in user_permissions %}
+            <a href="/pos/orders" class="btn btn-sm {% if active_nav == 'pos_orders' %}raw-btn-accent{% else %}btn-outline-dark{% endif %}">
+                Order History
+            </a>
+        {% endif %}
+    </div>
+    <span class="text-muted small">Cashier: <strong>{{ current_user.full_name }}</strong></span>
+</div>
+
+{% include "admin/_partials/alerts.html" %}
+{% block pos_content %}{% endblock %}
+{% endblock %}

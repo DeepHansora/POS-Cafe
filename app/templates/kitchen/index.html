@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}{{ app_name }} - Kitchen Display{% endblock %}
+
+{% block head_extra %}
+<meta http-equiv="refresh" content="8">
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-4 border-bottom">
+    <div>
+        <h1 class="h3 mb-1">Kitchen Display Queue</h1>
+        <p class="text-muted small mb-0">Auto-refreshes every 8 seconds &middot; Chef: {{ current_user.full_name }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/kitchen" class="btn btn-sm {% if focus_column == 'all' %}raw-btn-accent{% else %}btn-outline-dark{% endif %}">
+            All Columns
+        </a>
+        <a href="/kitchen/to-cook" class="btn btn-sm {% if focus_column == 'to_cook' %}raw-btn-accent{% else %}btn-outline-dark{% endif %}">
+            To Cook ({{ to_cook_orders|length }})
+        </a>
+    </div>
+</div>
+
+{% include "admin/_partials/alerts.html" %}
+
+<div class="row g-4">
+    <!-- Column 1: To Cook (SUBMITTED) -->
+    <div class="{% if focus_column == 'to_cook' %}col-12{% else %}col-lg-4{% endif %}">
+        <div class="raw-card h-100">
+            <div class="raw-card-header d-flex justify-content-between align-items-center">
+                <span>To Cook</span>
+                <span class="badge raw-badge-pink">{{ to_cook_orders|length }}</span>
+            </div>
+            <div class="p-3 d-grid gap-3">
+                {% for order in to_cook_orders %}
+                    <div class="border rounded p-3 bg-white bg-opacity-50">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold">{{ order.order_number }}</span>
+                            <span class="badge text-bg-dark">{{ order.order_type }}</span>
+                        </div>
+                        {% if order.customer_name %}
+                            <div class="small text-muted mb-1">Customer: {{ order.customer_name }}</div>
+                        {% endif %}
+                        {% if order.submitted_at %}
+                            <div class="small text-muted mb-2">Submitted: {{ order.submitted_at.strftime("%H:%M:%S") }}</div>
+                        {% endif %}
+                        {% if order.special_instructions %}
+                            <div class="alert alert-warning py-1 px-2 small mb-2">
+                                Note: {{ order.special_instructions }}
+                            </div>
+                        {% endif %}
+                        <ul class="list-unstyled small mb-3">
+                            {% for item in order.items %}
+                                <li class="border-bottom py-1">
+                                    <strong>{{ item.quantity }}&times;</strong> {{ item.product_name_snapshot }}
+                                    {% if item.special_instructions %}
+                                        <div class="text-muted">({{ item.special_instructions }})</div>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        {% if "kitchen.update_status" in user_permissions %}
+                            <form method="post" action="/kitchen/orders/{{ order.id }}/start" class="m-0">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <button type="submit" class="btn raw-btn-accent btn-sm w-100">Start Preparing</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                {% else %}
+                    <p class="text-muted text-center py-4 mb-0">No orders waiting to cook.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    {% if focus_column != 'to_cook' %}
+        <!-- Column 2: Preparing (PREPARING) -->
+        <div class="col-lg-4">
+            <div class="raw-card h-100">
+                <div class="raw-card-header d-flex justify-content-between align-items-center">
+                    <span>Preparing</span>
+                    <span class="badge raw-badge-orange">{{ preparing_orders|length }}</span>
+                </div>
+                <div class="p-3 d-grid gap-3">
+                    {% for order in preparing_orders %}
+                        <div class="border rounded p-3 bg-white bg-opacity-50">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-bold">{{ order.order_number }}</span>
+                                <span class="badge text-bg-dark">{{ order.order_type }}</span>
+                            </div>
+                            {% if order.customer_name %}
+                                <div class="small text-muted mb-1">Customer: {{ order.customer_name }}</div>
+                            {% endif %}
+                            {% if order.preparing_at %}
+                                <div class="small text-muted mb-2">Started: {{ order.preparing_at.strftime("%H:%M:%S") }}</div>
+                            {% endif %}
+                            {% if order.special_instructions %}
+                                <div class="alert alert-warning py-1 px-2 small mb-2">
+                                    Note: {{ order.special_instructions }}
+                                </div>
+                            {% endif %}
+                            <ul class="list-unstyled small mb-3">
+                                {% for item in order.items %}
+                                    <li class="border-bottom py-1">
+                                        <strong>{{ item.quantity }}&times;</strong> {{ item.product_name_snapshot }}
+                                        {% if item.special_instructions %}
+                                            <div class="text-muted">({{ item.special_instructions }})</div>
+                                        {% endif %}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                            {% if "kitchen.update_status" in user_permissions %}
+                                <form method="post" action="/kitchen/orders/{{ order.id }}/ready" class="m-0">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button type="submit" class="btn btn-dark btn-sm w-100">Mark Ready</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted text-center py-4 mb-0">No orders currently preparing.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Column 3: Ready (READY) -->
+        <div class="col-lg-4">
+            <div class="raw-card h-100">
+                <div class="raw-card-header d-flex justify-content-between align-items-center">
+                    <span>Ready</span>
+                    <span class="badge text-bg-dark">{{ ready_orders|length }}</span>
+                </div>
+                <div class="p-3 d-grid gap-3">
+                    {% for order in ready_orders %}
+                        <div class="border rounded p-3 bg-white bg-opacity-50">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-bold">{{ order.order_number }}</span>
+                                <span class="badge text-bg-dark">{{ order.order_type }}</span>
+                            </div>
+                            {% if order.customer_name %}
+                                <div class="small text-muted mb-1">Customer: {{ order.customer_name }}</div>
+                            {% endif %}
+                            {% if order.ready_at %}
+                                <div class="small text-muted mb-2">Ready: {{ order.ready_at.strftime("%H:%M:%S") }}</div>
+                            {% endif %}
+                            <ul class="list-unstyled small mb-0">
+                                {% for item in order.items %}
+                                    <li class="border-bottom py-1">
+                                        <strong>{{ item.quantity }}&times;</strong> {{ item.product_name_snapshot }}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% else %}
+                        <p class="text-muted text-center py-4 mb-0">No orders ready for pickup.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

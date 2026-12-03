@@ -1,0 +1,84 @@
+{% extends "pos/layout.html" %}
+
+{% block title %}{{ app_name }} - Order History{% endblock %}
+
+{% block pos_content %}
+<div class="mb-4">
+    <h1 class="h3 mb-1">Cafe Order History</h1>
+    <p class="text-muted mb-0">View orders created across all cashiers.</p>
+</div>
+
+<div class="raw-card p-3 mb-4">
+    <form method="get" action="/pos/orders" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label for="order_number" class="form-label small mb-1">Order Number</label>
+            <input type="text" id="order_number" name="order_number" value="{{ order_number }}" placeholder="e.g. ORD-" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-3">
+            <label for="status_filter" class="form-label small mb-1">Status</label>
+            <select id="status_filter" name="status_filter" class="form-select form-select-sm">
+                <option value="">All Statuses</option>
+                {% for s in ["DRAFT", "SUBMITTED", "PREPARING", "READY", "COMPLETED", "CANCELLED"] %}
+                    <option value="{{ s }}" {% if status_filter == s %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label for="start_date" class="form-label small mb-1">From</label>
+            <input type="date" id="start_date" name="start_date" value="{{ start_date }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-2">
+            <label for="end_date" class="form-label small mb-1">To</label>
+            <input type="date" id="end_date" name="end_date" value="{{ end_date }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-dark btn-sm w-100">Filter</button>
+        </div>
+    </form>
+</div>
+
+<div class="raw-card">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Order #</th>
+                    <th>Date &amp; Time</th>
+                    <th>Type</th>
+                    <th>Cashier</th>
+                    <th>Status</th>
+                    <th class="text-end">Total</th>
+                    <th class="text-end">Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                    <tr>
+                        <td class="fw-medium">{{ order.order_number }}</td>
+                        <td class="small text-muted">{{ order.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+                        <td>{{ order.order_type }}</td>
+                        <td>{{ creators[order.created_by].full_name if order.created_by in creators else order.created_by }}</td>
+                        <td>
+                            {% if order.status == 'CANCELLED' %}
+                                <span class="badge raw-badge-pink">{{ order.status }}</span>
+                            {% elif order.status == 'COMPLETED' %}
+                                <span class="badge text-bg-dark">{{ order.status }}</span>
+                            {% else %}
+                                <span class="badge raw-badge-orange">{{ order.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">&#8377;{{ "%.2f"|format(order.final_total) }}</td>
+                        <td class="text-end">
+                            <a href="/pos/orders/{{ order.id }}" class="btn btn-outline-dark btn-sm">View</a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">No orders match the selected filters.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

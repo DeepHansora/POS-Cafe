@@ -17,6 +17,12 @@ from app.core.config import get_settings
 ACCESS_TOKEN_COOKIE = "access_token"
 CSRF_COOKIE = "csrf_token"
 
+PORTAL_COOKIE_CONFIG: dict[str, tuple[str, str]] = {
+    "admin": ("admin_access_token", "/admin"),
+    "cashier": ("cashier_access_token", "/pos"),
+    "kitchen": ("kitchen_access_token", "/kitchen"),
+}
+
 
 def hash_password(plain_password: str) -> str:
     """Hash a plaintext password using bcrypt."""
@@ -70,12 +76,39 @@ def decode_access_token(token: str) -> dict[str, Any] | None:
 
 
 def is_secure_cookie_env() -> bool:
-    """Return True outside development so cookies require HTTPS in production."""
-    return get_settings().APP_ENV.lower() != "development"
+    """Return True outside local/dev environments so cookies require HTTPS in production."""
+    return get_settings().APP_ENV.lower() not in {"development", "dev", "local", "test"}
+
+
+def set_portal_auth_cookie(response: Response, portal: str, token: str) -> None:
+    """Attach an HTTP-only JWT cookie scoped to the specified portal's URL path."""
+    settings = get_settings()
+    cookie_name, cookie_path = PORTAL_COOKIE_CONFIG[portal]
+    response.set_cookie(
+        key=cookie_name,
+        value=token,
+        httponly=True,
+        samesite="lax",
+        secure=is_secure_cookie_env(),
+        max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        path=cookie_path,
+    )
+
+
+def clear_portal_auth_cookie(response: Response, portal: str) -> None:
+    """Remove only the specified portal's JWT authentication cookie."""
+    cookie_name, cookie_path = PORTAL_COOKIE_CONFIG[portal]
+    response.delete_cookie(
+        key=cookie_name,
+        httponly=True,
+        samesite="lax",
+        secure=is_secure_cookie_env(),
+        path=cookie_path,
+    )
 
 
 def set_auth_cookie(response: Response, token: str) -> None:
-    """Attach the HTTP-only JWT cookie to the response."""
+    """Attach the fallback HTTP-only JWT cookie to the response."""
     settings = get_settings()
     response.set_cookie(
         key=ACCESS_TOKEN_COOKIE,
@@ -89,7 +122,7 @@ def set_auth_cookie(response: Response, token: str) -> None:
 
 
 def clear_auth_cookie(response: Response) -> None:
-    """Remove the JWT authentication cookie."""
+    """Remove the fallback JWT authentication cookie."""
     response.delete_cookie(
         key=ACCESS_TOKEN_COOKIE,
         httponly=True,

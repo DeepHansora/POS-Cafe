@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.security import (
     ACCESS_TOKEN_COOKIE,
     CSRF_COOKIE,
+    PORTAL_COOKIE_CONFIG,
     decode_access_token,
     generate_csrf_token,
     validate_csrf_tokens,
@@ -27,16 +28,50 @@ def get_employee_permissions(employee: Employee) -> set[str]:
     }
 
 
-def get_portal_url(employee: Employee) -> str:
-    """Determine the default landing portal URL based on the employee's permissions."""
+def get_portal_from_path(path: str) -> str | None:
+    """Identify the portal ('admin', 'cashier', 'kitchen') from the request URL path."""
+    if path == "/admin" or path.startswith("/admin/"):
+        return "admin"
+    if path == "/pos" or path.startswith("/pos/"):
+        return "cashier"
+    if path == "/kitchen" or path.startswith("/kitchen/"):
+        return "kitchen"
+    return None
+
+
+def get_portal_for_employee(employee: Employee) -> str | None:
+    """Determine the default portal key for an employee based on their permissions."""
     perms = get_employee_permissions(employee)
     if "dashboard.view" in perms:
-        return "/admin/dashboard"
+        return "admin"
     if "pos.use" in perms:
-        return "/pos"
+        return "cashier"
     if "kitchen.view" in perms:
+        return "kitchen"
+    return None
+
+
+def get_portal_url(employee: Employee) -> str:
+    """Determine the default landing portal URL based on the employee's permissions."""
+    portal = get_portal_for_employee(employee)
+    if portal == "admin":
+        return "/admin/dashboard"
+    if portal == "cashier":
+        return "/pos"
+    if portal == "kitchen":
         return "/kitchen"
     return "/"
+
+
+def get_logout_url(portal: str | None) -> str:
+    """Return the portal-specific logout POST URL."""
+    if portal == "admin":
+        return "/admin/logout"
+    if portal == "cashier":
+        return "/pos/logout"
+    if portal == "kitchen":
+        return "/kitchen/logout"
+    return "/logout"
 
 
 def get_or_create_csrf_token(request: Request) -> str:
@@ -51,8 +86,14 @@ def get_current_user(
     request: Request,
     db: Session = Depends(get_db),
 ) -> Employee | None:
-    """Resolve the currently authenticated Employee from the JWT cookie, or None."""
-    token = request.cookies.get(ACCESS_TOKEN_COOKIE)
+    """Resolve the authenticated Employee from the current portal's JWT cookie only."""
+    portal = get_portal_from_path(request.url.path)
+    if portal is not None:
+        cookie_name = PORTAL_COOKIE_CONFIG[portal][0]
+        token = request.cookies.get(cookie_name)
+    else:
+        token = request.cookies.get(ACCESS_TOKEN_COOKIE)
+
     if not token:
         return None
 

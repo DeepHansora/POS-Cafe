@@ -7,7 +7,7 @@ from fastapi import Request
 from fastapi.responses import Response
 
 from app.core.config import get_settings
-from app.core.deps import get_employee_permissions, get_or_create_csrf_token
+from app.core.deps import get_employee_permissions, get_logout_url, get_or_create_csrf_token
 from app.core.security import set_csrf_cookie
 from app.core.templating import templates
 from app.models.auth import Employee
@@ -29,6 +29,7 @@ def render_admin(
         "app_name": settings.APP_NAME,
         "current_user": user,
         "user_permissions": get_employee_permissions(user),
+        "logout_url": get_logout_url("admin"),
         "csrf_token": csrf_token,
         "active_nav": active_nav,
         "flash_success": request.query_params.get("msg"),

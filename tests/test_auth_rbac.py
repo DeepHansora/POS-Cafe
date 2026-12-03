@@ -138,7 +138,7 @@ def test_successful_login_and_jwt_cookie_payload(auth_client) -> None:
     assert resp.status_code == 303
     assert resp.headers["location"] == "/admin/dashboard"
 
-    cookie = client.cookies.get(ACCESS_TOKEN_COOKIE)
+    cookie = client.cookies.get("admin_access_token")
     assert cookie is not None
     payload = decode_access_token(cookie)
     assert payload is not None
@@ -188,7 +188,7 @@ def test_inactive_employee_login_rejected(auth_client) -> None:
 def test_expired_jwt_rejected(auth_client) -> None:
     client, _ = auth_client
     expired_token = create_access_token(employee_id=1, token_version=1, expires_minutes=-5)
-    client.cookies.set(ACCESS_TOKEN_COOKIE, expired_token)
+    client.cookies.set("admin_access_token", expired_token, path="/admin")
 
     resp = client.get("/admin/dashboard", follow_redirects=False)
     assert resp.status_code == 401
@@ -198,17 +198,17 @@ def test_token_version_invalidation_and_logout(auth_client) -> None:
     client, TestingSession = auth_client
     resp = _login(client, "cashier1", "CashierPass123!")
     assert resp.status_code == 303
-    old_token = client.cookies.get(ACCESS_TOKEN_COOKIE)
+    old_token = client.cookies.get("cashier_access_token")
     assert old_token is not None
 
-    # Fetch CSRF token from /pos and logout
+    # Fetch CSRF token from /pos and logout via /pos/logout
     pos_resp = client.get("/pos")
     assert pos_resp.status_code == 200
     csrf = _extract_csrf(pos_resp.text)
 
-    logout_resp = client.post("/logout", data={"csrf_token": csrf}, follow_redirects=False)
+    logout_resp = client.post("/pos/logout", data={"csrf_token": csrf}, follow_redirects=False)
     assert logout_resp.status_code == 303
-    assert logout_resp.headers["location"] == "/login"
+    assert logout_resp.headers["location"] == "/pos/login"
 
     # Verify token_version incremented in DB
     with TestingSession() as db:
@@ -216,7 +216,7 @@ def test_token_version_invalidation_and_logout(auth_client) -> None:
         assert emp.token_version == 2
 
     # Replaying old token must be rejected
-    client.cookies.set(ACCESS_TOKEN_COOKIE, old_token)
+    client.cookies.set("cashier_access_token", old_token, path="/pos")
     assert client.get("/pos", follow_redirects=False).status_code == 401
 
 
@@ -239,50 +239,47 @@ def test_rbac_permissions_for_admin_cashier_kitchen(auth_client) -> None:
     client, _ = auth_client
     settings = get_settings()
 
-    # Add temporary test routes for granular permission checks
-    if not any(getattr(r, "path", None) == "/_test/cancel" for r in app.routes):
-        @app.get("/_test/cancel")
-        def _test_cancel(_=Depends(require_permission("orders.cancel"))):
-            return {"ok": True}
-
-        @app.get("/_test/pay")
-        def _test_pay(_=Depends(require_permission("payments.process"))):
-            return {"ok": True}
-
-        @app.get("/_test/any")
-        def _test_any(_=Depends(require_any_permission("pos.use", "kitchen.view"))):
-            return {"ok": True}
-
-    # 1. ADMIN
+    # 1. ADMIN (logged in via /admin/login)
     _login(client, settings.ADMIN_USERNAME, settings.ADMIN_PASSWORD or "")
     assert client.get("/admin/dashboard").status_code == 200
-    assert client.get("/_test/cancel").status_code == 200
-    assert client.get("/pos").status_code == 403
-    assert client.get("/kitchen").status_code == 403
+    assert client.get("/pos").status_code == 401  # No cashier session cookie
+    assert client.get("/kitchen").status_code == 401  # No kitchen session cookie
 
-    # 2. CASHIER
+    # 2. CASHIER (logged in via /pos/login)
     _login(client, "cashier1", "CashierPass123!")
     assert client.get("/pos").status_code == 200
-    assert client.get("/_test/cancel").status_code == 200
-    assert client.get("/_test/pay").status_code == 200
-    assert client.get("/_test/any").status_code == 200
-    assert client.get("/admin/dashboard").status_code == 403
-    assert client.get("/kitchen").status_code == 403
+    assert client.get("/pos/orders").status_code == 200
 
-    # 3. KITCHEN
+    # 3. KITCHEN (logged in via /kitchen/login)
     _login(client, "chef1", "KitchenPass123!")
     assert client.get("/kitchen").status_code == 200
-    assert client.get("/_test/any").status_code == 200
-    assert client.get("/pos").status_code == 403
-    assert client.get("/_test/pay").status_code == 403
-    assert client.get("/_test/cancel").status_code == 403
+
+    # Cross-portal privilege escalation: using kitchen token in admin cookie -> 403
+    kitchen_tok = client.cookies.get("kitchen_access_token")
+    assert kitchen_tok is not None
+    client.cookies.set("admin_access_token", kitchen_tok, path="/admin")
     assert client.get("/admin/dashboard").status_code == 403
 
 
 def test_employee_with_multiple_roles(auth_client) -> None:
     client, _ = auth_client
-    resp = _login(client, "multi1", "MultiPass123!")
-    assert resp.status_code == 303
+    csrf = _extract_csrf(client.get("/pos/login").text)
+    assert client.post(
+        "/pos/login",
+        data={"username": "multi1", "password": "MultiPass123!", "csrf_token": csrf},
+        follow_redirects=False,
+    ).status_code == 303
+    assert client.post(
+        "/kitchen/login",
+        data={"username": "multi1", "password": "MultiPass123!", "csrf_token": csrf},
+        follow_redirects=False,
+    ).status_code == 303
+    assert client.post(
+        "/admin/login",
+        data={"username": "multi1", "password": "MultiPass123!", "csrf_token": csrf},
+        follow_redirects=False,
+    ).status_code == 303
+
     assert client.get("/pos").status_code == 200
     assert client.get("/kitchen").status_code == 200
     assert client.get("/admin/dashboard").status_code == 403

@@ -10,7 +10,9 @@ from app.core.config import get_settings
 from app.core.deps import (
     get_current_user,
     get_employee_permissions,
+    get_logout_url,
     get_or_create_csrf_token,
+    get_portal_from_path,
     get_portal_url,
     require_permission,
 )
@@ -20,6 +22,8 @@ from app.database.connection import check_database_connection
 from app.models.auth import Employee
 from app.routes.admin import router as admin_router
 from app.routes.auth import router as auth_router
+from app.routes.kitchen import router as kitchen_router
+from app.routes.pos import router as pos_router
 
 settings = get_settings()
 
@@ -31,6 +35,8 @@ app = FastAPI(
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 app.include_router(auth_router)
 app.include_router(admin_router)
+app.include_router(pos_router)
+app.include_router(kitchen_router)
 
 
 def _wants_html(request: Request) -> bool:
@@ -40,10 +46,12 @@ def _wants_html(request: Request) -> bool:
 def _base_context(request: Request, user: Employee | None) -> dict:
     csrf_token = get_or_create_csrf_token(request)
     permissions = get_employee_permissions(user) if user else set()
+    portal = get_portal_from_path(request.url.path)
     return {
         "app_name": settings.APP_NAME,
         "current_user": user,
         "user_permissions": permissions,
+        "logout_url": get_logout_url(portal),
         "csrf_token": csrf_token,
     }
 
@@ -122,40 +130,6 @@ def home(
 
     ctx = _base_context(request, user)
     response = templates.TemplateResponse(request=request, name="index.html", context=ctx)
-    set_csrf_cookie(response, ctx["csrf_token"])
-    return response
-
-
-@app.get("/pos", response_class=HTMLResponse)
-def pos_placeholder(
-    request: Request,
-    user: Employee = Depends(require_permission("pos.use")),
-) -> Response:
-    """Placeholder Cashier POS landing page protected by pos.use."""
-    ctx = _base_context(request, user)
-    ctx["portal_title"] = "Cashier POS"
-    response = templates.TemplateResponse(
-        request=request,
-        name="portal_placeholder.html",
-        context=ctx,
-    )
-    set_csrf_cookie(response, ctx["csrf_token"])
-    return response
-
-
-@app.get("/kitchen", response_class=HTMLResponse)
-def kitchen_placeholder(
-    request: Request,
-    user: Employee = Depends(require_permission("kitchen.view")),
-) -> Response:
-    """Placeholder Kitchen Display landing page protected by kitchen.view."""
-    ctx = _base_context(request, user)
-    ctx["portal_title"] = "Kitchen Queue"
-    response = templates.TemplateResponse(
-        request=request,
-        name="portal_placeholder.html",
-        context=ctx,
-    )
     set_csrf_cookie(response, ctx["csrf_token"])
     return response
 

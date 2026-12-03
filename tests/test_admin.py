@@ -616,13 +616,23 @@ def test_reports_daily_weekly_monthly_custom(admin_client) -> None:
 def test_admin_permissions_and_csrf_enforced(admin_client) -> None:
     client, _ = admin_client
 
-    # Cashier blocked from all admin routes
-    _login(client, "cashier_test", "CashierPass123!")
+    # Cashier logging into /admin/login is blocked from all admin routes (403)
+    login_page = client.get("/admin/login")
+    csrf = _extract_csrf(login_page.text)
+    client.post(
+        "/admin/login",
+        data={"username": "cashier_test", "password": "CashierPass123!", "csrf_token": csrf},
+        follow_redirects=False,
+    )
     for path in ("/admin/dashboard", "/admin/reports", "/admin/products", "/admin/categories", "/admin/employees", "/admin/roles", "/admin/payments", "/admin/refunds", "/admin/settings"):
         assert client.get(path).status_code == 403
 
-    # Kitchen blocked from all admin routes
-    _login(client, "kitchen_test", "KitchenPass123!")
+    # Kitchen logging into /admin/login is blocked from all admin routes (403)
+    client.post(
+        "/admin/login",
+        data={"username": "kitchen_test", "password": "KitchenPass123!", "csrf_token": csrf},
+        follow_redirects=False,
+    )
     assert client.get("/admin/dashboard").status_code == 403
     assert client.get("/admin/orders").status_code == 403
 
