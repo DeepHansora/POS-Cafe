@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     ADMIN_EMAIL: str = "admin@poscafe.local"
     ADMIN_FULL_NAME: str = "Cafe Administrator"
     ADMIN_PASSWORD: str | None = Field(default=None, repr=False)
+    RAZORPAY_KEY_ID: str | None = Field(default=None, repr=False)
+    RAZORPAY_KEY_SECRET: str | None = Field(default=None, repr=False)
 
     model_config = SettingsConfigDict(
         env_file=".env",

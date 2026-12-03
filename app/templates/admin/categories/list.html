@@ -1,0 +1,65 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}{{ app_name }} - Categories{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">Categories</h1>
+        <p class="text-muted mb-0">Organize menu categories and display order.</p>
+    </div>
+    <a href="/admin/categories/new" class="btn raw-btn-accent btn-sm">Add Category</a>
+</div>
+
+<div class="raw-card">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Name</th>
+                    <th>Products</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for category in categories %}
+                    <tr>
+                        <td>{{ category.display_order }}</td>
+                        <td>
+                            <div class="fw-medium">{{ category.name }}</div>
+                            {% if category.description %}
+                                <div class="small text-muted">{{ category.description }}</div>
+                            {% endif %}
+                        </td>
+                        <td>{{ category.products|length }}</td>
+                        <td>
+                            {% if category.is_active %}
+                                <span class="badge text-bg-dark">Active</span>
+                            {% else %}
+                                <span class="badge raw-badge-pink">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                <a href="/admin/categories/{{ category.id }}/edit" class="btn btn-outline-dark btn-sm">Edit</a>
+                                <form method="post" action="/admin/categories/{{ category.id }}/toggle" class="m-0">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm">
+                                        {% if category.is_active %}Deactivate{% else %}Activate{% endif %}
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">No categories found.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}{{ app_name }} - Employees{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">Employees</h1>
+        <p class="text-muted mb-0">Manage staff accounts, roles, and account status.</p>
+    </div>
+    <a href="/admin/employees/new" class="btn raw-btn-accent btn-sm">Add Employee</a>
+</div>
+
+<div class="raw-card">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Roles</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emp in employees %}
+                    <tr>
+                        <td class="fw-medium">{{ emp.full_name }}</td>
+                        <td>{{ emp.username }}</td>
+                        <td>{{ emp.email }}</td>
+                        <td>
+                            {% for role in emp.roles %}
+                                <span class="badge text-bg-dark">{{ role.name }}</span>
+                            {% else %}
+                                <span class="text-muted small">None</span>
+                            {% endfor %}
+                        </td>
+                        <td>
+                            {% if emp.is_active %}
+                                <span class="badge text-bg-dark">Active</span>
+                            {% else %}
+                                <span class="badge raw-badge-pink">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                <a href="/admin/employees/{{ emp.id }}/edit" class="btn btn-outline-dark btn-sm">Edit</a>
+                                {% if emp.id != current_user.id %}
+                                    <form method="post" action="/admin/employees/{{ emp.id }}/toggle" class="m-0">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <button type="submit" class="btn btn-outline-secondary btn-sm">
+                                            {% if emp.is_active %}Deactivate{% else %}Activate{% endif %}
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No employees found.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

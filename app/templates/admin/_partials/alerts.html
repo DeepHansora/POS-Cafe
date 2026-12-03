@@ -1,0 +1,9 @@
+{% if error %}
+    <div class="alert alert-danger" role="alert">{{ error }}</div>
+{% endif %}
+{% if flash_error %}
+    <div class="alert alert-danger" role="alert">{{ flash_error }}</div>
+{% endif %}
+{% if flash_success %}
+    <div class="alert alert-success" role="alert">{{ flash_success }}</div>
+{% endif %}

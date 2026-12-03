@@ -18,6 +18,7 @@ from app.core.security import set_csrf_cookie
 from app.core.templating import templates
 from app.database.connection import check_database_connection
 from app.models.auth import Employee
+from app.routes.admin import router as admin_router
 from app.routes.auth import router as auth_router
 
 settings = get_settings()
@@ -29,6 +30,7 @@ app = FastAPI(
 
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 app.include_router(auth_router)
+app.include_router(admin_router)
 
 
 def _wants_html(request: Request) -> bool:
@@ -120,23 +122,6 @@ def home(
 
     ctx = _base_context(request, user)
     response = templates.TemplateResponse(request=request, name="index.html", context=ctx)
-    set_csrf_cookie(response, ctx["csrf_token"])
-    return response
-
-
-@app.get("/admin/dashboard", response_class=HTMLResponse)
-def admin_dashboard_placeholder(
-    request: Request,
-    user: Employee = Depends(require_permission("dashboard.view")),
-) -> Response:
-    """Placeholder Admin portal landing page protected by dashboard.view."""
-    ctx = _base_context(request, user)
-    ctx["portal_title"] = "Admin Dashboard"
-    response = templates.TemplateResponse(
-        request=request,
-        name="portal_placeholder.html",
-        context=ctx,
-    )
     set_csrf_cookie(response, ctx["csrf_token"])
     return response
 

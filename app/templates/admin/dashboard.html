@@ -1,0 +1,83 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}{{ app_name }} - Admin Dashboard{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">Admin Dashboard</h1>
+        <p class="text-muted mb-0">Today's operational overview and recent payment activity.</p>
+    </div>
+    <a href="/admin/reports" class="btn raw-btn-accent btn-sm">View Reports</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="raw-card p-3 h-100">
+            <div class="text-muted small text-uppercase mb-1">Today's Revenue</div>
+            <div class="raw-stat-value">&#8377;{{ "%.2f"|format(metrics.today_revenue) }}</div>
+            <div class="text-muted small mt-1">Completed &amp; paid orders</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="raw-card p-3 h-100">
+            <div class="text-muted small text-uppercase mb-1">Today's Orders</div>
+            <div class="raw-stat-value">{{ metrics.today_order_count }}</div>
+            <div class="text-muted small mt-1">Non-draft orders today</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="raw-card p-3 h-100">
+            <div class="text-muted small text-uppercase mb-1">Pending Kitchen</div>
+            <div class="raw-stat-value">{{ metrics.pending_kitchen_count }}</div>
+            <div class="text-muted small mt-1">Submitted &amp; preparing</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="raw-card p-3 h-100">
+            <div class="text-muted small text-uppercase mb-1">Completed Today</div>
+            <div class="raw-stat-value">{{ metrics.completed_orders_count }}</div>
+            <div class="text-muted small mt-1">Served / completed</div>
+        </div>
+    </div>
+</div>
+
+<div class="raw-card">
+    <div class="raw-card-header d-flex justify-content-between align-items-center">
+        <span>Recent Payment Transactions</span>
+        <a href="/admin/payments" class="btn btn-outline-dark btn-sm">All Payments</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Method</th>
+                    <th>Status</th>
+                    <th class="text-end">Amount</th>
+                    <th>Created At</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for payment in metrics.recent_payments %}
+                    <tr>
+                        <td>
+                            <a href="/admin/orders/{{ payment.order_id }}" class="text-decoration-none fw-medium">
+                                {{ payment.order.order_number if payment.order else payment.order_id }}
+                            </a>
+                        </td>
+                        <td><span class="badge text-bg-dark">{{ payment.method }}</span></td>
+                        <td><span class="badge raw-badge-orange">{{ payment.status }}</span></td>
+                        <td class="text-end">&#8377;{{ "%.2f"|format(payment.amount) }}</td>
+                        <td class="small text-muted">{{ payment.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">No payment transactions recorded yet.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

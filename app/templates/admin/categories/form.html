@@ -1,0 +1,35 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}{{ app_name }} - {% if category %}Edit Category{% else %}New Category{% endif %}{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">{% if category %}Edit Category{% else %}New Category{% endif %}</h1>
+    <a href="/admin/categories" class="btn btn-outline-dark btn-sm">Back to Categories</a>
+</div>
+
+<div class="raw-card p-4" style="max-width: 640px;">
+    <form method="post" action="{% if category %}/admin/categories/{{ category.id }}/edit{% else %}/admin/categories/new{% endif %}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="mb-3">
+            <label for="name" class="form-label">Category Name</label>
+            <input type="text" id="name" name="name" value="{{ form_data.name }}" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="display_order" class="form-label">Display Order</label>
+            <input type="number" id="display_order" name="display_order" value="{{ form_data.display_order }}" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="description" class="form-label">Description (Optional)</label>
+            <textarea id="description" name="description" rows="3" class="form-control">{{ form_data.description }}</textarea>
+        </div>
+
+        <button type="submit" class="btn raw-btn-accent">
+            {% if category %}Save Changes{% else %}Create Category{% endif %}
+        </button>
+    </form>
+</div>
+{% endblock %}

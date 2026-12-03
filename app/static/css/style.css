@@ -1,1 +1,115 @@
-/* Custom styles for POS-Cafe */
+/* POS-Cafe Raw Form Editorial Design System (Zero JavaScript) */
+@import url("https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&f[]=satoshi@400,500,700&display=swap");
+
+:root {
+    --raw-bg: #E4E2DD;
+    --raw-surface: #EFECE6;
+    --raw-ink: #1E1E1E;
+    --raw-muted: #5C5954;
+    --raw-accent: #DB4A2B;
+    --raw-orange: #F8A348;
+    --raw-pink: #FF89A9;
+    --raw-border: rgba(30, 30, 30, 0.16);
+}
+
+body {
+    background-color: var(--raw-bg);
+    color: var(--raw-ink);
+    font-family: "Satoshi", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    line-height: 1.5;
+}
+
+h1, h2, h3, h4, h5, .font-display, .navbar-brand {
+    font-family: "Clash Display", "Satoshi", sans-serif;
+    letter-spacing: -0.02em;
+}
+
+.raw-topbar {
+    background-color: var(--raw-ink);
+    border-bottom: 1px solid var(--raw-border);
+}
+
+.raw-sidebar {
+    background-color: var(--raw-surface);
+    border: 1px solid var(--raw-border);
+    border-radius: 0.375rem;
+}
+
+.raw-sidebar .nav-link {
+    color: var(--raw-ink);
+    border-bottom: 1px solid var(--raw-border);
+    padding: 0.65rem 1rem;
+    font-weight: 500;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.raw-sidebar .nav-link:last-child {
+    border-bottom: none;
+}
+
+.raw-sidebar .nav-link:hover {
+    background-color: rgba(30, 30, 30, 0.05);
+}
+
+.raw-sidebar .nav-link.active {
+    background-color: var(--raw-accent);
+    color: #FFFFFF;
+}
+
+.raw-card {
+    background-color: var(--raw-surface);
+    border: 1px solid var(--raw-border);
+    border-radius: 0.375rem;
+}
+
+.raw-card-header {
+    border-bottom: 1px solid var(--raw-border);
+    padding: 0.85rem 1.25rem;
+    font-weight: 600;
+}
+
+.raw-stat-value {
+    font-family: "Clash Display", sans-serif;
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1.15;
+}
+
+.raw-btn-accent {
+    background-color: var(--raw-accent);
+    border-color: var(--raw-accent);
+    color: #FFFFFF;
+}
+
+.raw-btn-accent:hover {
+    background-color: #BF3D21;
+    border-color: #BF3D21;
+    color: #FFFFFF;
+}
+
+.raw-badge-orange {
+    background-color: var(--raw-orange);
+    color: var(--raw-ink);
+}
+
+.raw-badge-pink {
+    background-color: var(--raw-pink);
+    color: var(--raw-ink);
+}
+
+.raw-bar-track {
+    background-color: rgba(30, 30, 30, 0.1);
+    height: 8px;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.raw-bar-fill {
+    background-color: var(--raw-accent);
+    height: 100%;
+}
+
+.table > :not(caption) > * > * {
+    background-color: transparent;
+    border-bottom-color: var(--raw-border);
+}

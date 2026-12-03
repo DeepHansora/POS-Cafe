@@ -1,0 +1,82 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}{{ app_name }} - Refund Management{% endblock %}
+
+{% block admin_content %}
+<div class="mb-4">
+    <h1 class="h3 mb-1">Refund Management</h1>
+    <p class="text-muted mb-0">Record manual Cash/UPI refunds or review Razorpay refund eligibility.</p>
+</div>
+
+<div class="raw-card p-4 mb-4">
+    <h2 class="h6 mb-3">Record Refund</h2>
+    {% if eligible_items %}
+        <form method="post" action="/admin/refunds/new" class="row g-3 align-items-end">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="col-md-5">
+                <label for="payment_id" class="form-label small mb-1">Eligible Payment</label>
+                <select id="payment_id" name="payment_id" class="form-select form-select-sm" required>
+                    <option value="">Select payment...</option>
+                    {% for item in eligible_items %}
+                        <option value="{{ item.payment.id }}">
+                            {{ item.payment.order.order_number if item.payment.order else item.payment.order_id }}
+                            — {{ item.payment.method }} (Remaining: &#8377;{{ "%.2f"|format(item.remaining) }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="amount" class="form-label small mb-1">Amount (&#8377;)</label>
+                <input type="number" step="0.01" min="0.01" id="amount" name="amount" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-md-3">
+                <label for="reason" class="form-label small mb-1">Reason</label>
+                <input type="text" id="reason" name="reason" placeholder="Mandatory refund reason" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn raw-btn-accent btn-sm w-100">Process Refund</button>
+            </div>
+        </form>
+    {% else %}
+        <p class="text-muted mb-0">No eligible paid payments available for refund.</p>
+    {% endif %}
+</div>
+
+<div class="raw-card">
+    <div class="raw-card-header">Refund History</div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Method</th>
+                    <th>Status</th>
+                    <th class="text-end">Amount</th>
+                    <th>Reason</th>
+                    <th>Created At</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for refund in refunds %}
+                    <tr>
+                        <td>
+                            <a href="/admin/orders/{{ refund.order_id }}" class="text-decoration-none fw-medium">
+                                {{ orders_by_id[refund.order_id].order_number if refund.order_id in orders_by_id else refund.order_id }}
+                            </a>
+                        </td>
+                        <td><span class="badge text-bg-dark">{{ refund.method }}</span></td>
+                        <td><span class="badge raw-badge-orange">{{ refund.status }}</span></td>
+                        <td class="text-end">&#8377;{{ "%.2f"|format(refund.amount) }}</td>
+                        <td>{{ refund.reason }}</td>
+                        <td class="small text-muted">{{ refund.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No refunds recorded yet.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row g-4">
+    <aside class="col-lg-3 col-xl-2">
+        <nav class="nav flex-column raw-sidebar" aria-label="Admin Navigation">
+            {% if "dashboard.view" in user_permissions %}
+                <a class="nav-link {% if active_nav == 'dashboard' %}active{% endif %}" href="/admin/dashboard">Dashboard</a>
+            {% endif %}
+            {% if "reports.view" in user_permissions %}
+                <a class="nav-link {% if active_nav == 'reports' %}active{% endif %}" href="/admin/reports">Reports</a>
+            {% endif %}
+            {% if "products.manage" in user_permissions %}
+                <a class="nav-link {% if active_nav == 'products' %}active{% endif %}" href="/admin/products">Products</a>
+            {% endif %}
+            {% if "categories.manage" in user_permissions %}
+                <a class="nav-link {% if active_nav == 'categories' %}active{% endif %}" href="/admin/categories">Categories</a>
+            {% endif %}
+            {% if "orders.view_all" in user_permissions %}
+                <a class="nav-link {% if active_nav == 'orders' %}active{% endif %}" href="/admin/orders">Orders</a>
+            {% endif %}
+            {% if "payments.view" in user_permissions %}
+                <a class="nav-link {% if active_nav == 'payments' %}active{% endif %}" href="/admin/payments">Payments</a>
+            {% endif %}
+            {% if "refunds.manage" in user_permissions %}
+                <a class="nav-link {% if active_nav == 'refunds' %}active{% endif %}" href="/admin/refunds">Refunds</a>
+            {% endif %}
+            {% if "employees.manage" in user_permissions %}
+                <a class="nav-link {% if active_nav == 'employees' %}active{% endif %}" href="/admin/employees">Employees</a>
+            {% endif %}
+            {% if "roles.manage" in user_permissions %}
+                <a class="nav-link {% if active_nav == 'roles' %}active{% endif %}" href="/admin/roles">Roles &amp; Permissions</a>
+            {% endif %}
+            {% if "settings.manage" in user_permissions %}
+                <a class="nav-link {% if active_nav == 'settings' %}active{% endif %}" href="/admin/settings">Cafe Settings</a>
+            {% endif %}
+        </nav>
+    </aside>
+
+    <section class="col-lg-9 col-xl-10">
+        {% include "admin/_partials/alerts.html" %}
+        {% block admin_content %}{% endblock %}
+    </section>
+</div>
+{% endblock %}

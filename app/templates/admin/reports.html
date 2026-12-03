@@ -1,0 +1,120 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}{{ app_name }} - Reports & Analytics{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">Reports &amp; Analytics</h1>
+        <p class="text-muted mb-0">Showing data from {{ start_date }} to {{ end_date }}.</p>
+    </div>
+</div>
+
+<div class="raw-card p-3 mb-4">
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a href="/admin/reports?period=daily" class="btn btn-sm {% if period == 'daily' %}raw-btn-accent{% else %}btn-outline-dark{% endif %}">Daily</a>
+        <a href="/admin/reports?period=weekly" class="btn btn-sm {% if period == 'weekly' %}raw-btn-accent{% else %}btn-outline-dark{% endif %}">Weekly (7 Days)</a>
+        <a href="/admin/reports?period=monthly" class="btn btn-sm {% if period == 'monthly' %}raw-btn-accent{% else %}btn-outline-dark{% endif %}">Monthly</a>
+    </div>
+    <form method="get" action="/admin/reports" class="row g-2 align-items-end">
+        <input type="hidden" name="period" value="custom">
+        <div class="col-md-4">
+            <label for="start_date" class="form-label small mb-1">Start Date</label>
+            <input type="date" id="start_date" name="start_date" value="{{ start_date }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-4">
+            <label for="end_date" class="form-label small mb-1">End Date</label>
+            <input type="date" id="end_date" name="end_date" value="{{ end_date }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-4">
+            <button type="submit" class="btn btn-dark btn-sm w-100">Apply Custom Range</button>
+        </div>
+    </form>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="raw-card p-3 h-100">
+            <div class="text-muted small text-uppercase mb-1">Total Revenue</div>
+            <div class="raw-stat-value">&#8377;{{ "%.2f"|format(analytics.total_revenue) }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="raw-card p-3 h-100">
+            <div class="text-muted small text-uppercase mb-1">Total Orders</div>
+            <div class="raw-stat-value">{{ analytics.total_orders }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="raw-card p-3 h-100">
+            <div class="text-muted small text-uppercase mb-1">Average Order Value</div>
+            <div class="raw-stat-value">&#8377;{{ "%.2f"|format(analytics.average_order_value) }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="raw-card p-3 h-100">
+            <div class="text-muted small text-uppercase mb-1">Completed / Cancelled</div>
+            <div class="raw-stat-value">{{ analytics.completed_count }} / {{ analytics.cancelled_count }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="raw-card h-100">
+            <div class="raw-card-header">Best-Selling Products</div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th class="text-end">Qty</th>
+                            <th class="text-end">Revenue</th>
+                            <th style="width: 120px;">Share</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in analytics.best_sellers %}
+                            <tr>
+                                <td class="fw-medium">{{ item.product_name }}</td>
+                                <td class="text-end">{{ item.total_qty }}</td>
+                                <td class="text-end">&#8377;{{ "%.2f"|format(item.total_revenue) }}</td>
+                                <td>
+                                    <div class="raw-bar-track">
+                                        <div class="raw-bar-fill" style="width: {{ item.bar_percent }}%;"></div>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-4">No product sales in this period.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="raw-card h-100">
+            <div class="raw-card-header">Payment Method Breakdown</div>
+            <div class="p-3">
+                {% for row in analytics.payment_breakdown %}
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small fw-medium mb-1">
+                            <span>{{ row.method }} ({{ row.tx_count }})</span>
+                            <span>&#8377;{{ "%.2f"|format(row.tx_total) }}</span>
+                        </div>
+                        <div class="raw-bar-track">
+                            <div class="raw-bar-fill" style="width: {{ row.bar_percent }}%;"></div>
+                        </div>
+                    </div>
+                {% else %}
+                    <p class="text-muted mb-0 text-center py-3">No paid transactions in this period.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

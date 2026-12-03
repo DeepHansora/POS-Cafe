@@ -1,0 +1,73 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}{{ app_name }} - Payment History{% endblock %}
+
+{% block admin_content %}
+<div class="mb-4">
+    <h1 class="h3 mb-1">Payment History</h1>
+    <p class="text-muted mb-0">Inspect all Cash, UPI QR, and Razorpay payment records.</p>
+</div>
+
+<div class="raw-card p-3 mb-4">
+    <form method="get" action="/admin/payments" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label for="method" class="form-label small mb-1">Method</label>
+            <select id="method" name="method" class="form-select form-select-sm">
+                <option value="">All Methods</option>
+                {% for m in ["CASH", "UPI_QR", "RAZORPAY"] %}
+                    <option value="{{ m }}" {% if method == m %}selected{% endif %}>{{ m }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-5">
+            <label for="status_filter" class="form-label small mb-1">Status</label>
+            <select id="status_filter" name="status_filter" class="form-select form-select-sm">
+                <option value="">All Statuses</option>
+                {% for s in ["PENDING", "PAID", "FAILED", "REFUNDED", "PARTIALLY_REFUNDED"] %}
+                    <option value="{{ s }}" {% if status_filter == s %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-dark btn-sm w-100">Filter</button>
+        </div>
+    </form>
+</div>
+
+<div class="raw-card">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Payment ID</th>
+                    <th>Order</th>
+                    <th>Method</th>
+                    <th>Status</th>
+                    <th class="text-end">Amount</th>
+                    <th>Created At</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for payment in payments %}
+                    <tr>
+                        <td>#{{ payment.id }}</td>
+                        <td>
+                            <a href="/admin/orders/{{ payment.order_id }}" class="text-decoration-none fw-medium">
+                                {{ payment.order.order_number if payment.order else payment.order_id }}
+                            </a>
+                        </td>
+                        <td><span class="badge text-bg-dark">{{ payment.method }}</span></td>
+                        <td><span class="badge raw-badge-orange">{{ payment.status }}</span></td>
+                        <td class="text-end">&#8377;{{ "%.2f"|format(payment.amount) }}</td>
+                        <td class="small text-muted">{{ payment.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No payments found.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
