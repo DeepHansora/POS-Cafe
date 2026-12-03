@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}{{ app_name }} - Page Not Found{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm">
+    <div class="card-body p-4">
+        <h1 class="h4 mb-2">404 - Page Not Found</h1>
+        <p class="text-muted mb-3">
+            The requested page could not be found.
+        </p>
+        <a href="/" class="btn btn-dark btn-sm">Return Home</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}{{ app_name }} - {{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm">
+    <div class="card-body p-4">
+        <h1 class="h4 mb-2">{{ portal_title }}</h1>
+        <p class="text-muted mb-0">
+            Authenticated as <strong>{{ current_user.full_name }}</strong>.
+        </p>
+    </div>
+</div>
+{% endblock %}

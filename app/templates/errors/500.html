@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}{{ app_name }} - Server Error{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm">
+    <div class="card-body p-4">
+        <h1 class="h4 text-danger mb-2">500 - Internal Server Error</h1>
+        <p class="text-muted mb-3">
+            An unexpected error occurred. Please try again or contact an administrator.
+        </p>
+        <a href="/" class="btn btn-dark btn-sm">Return Home</a>
+    </div>
+</div>
+{% endblock %}
